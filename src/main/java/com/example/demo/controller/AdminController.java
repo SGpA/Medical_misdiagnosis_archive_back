@@ -6,7 +6,9 @@ import com.example.demo.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -39,43 +41,21 @@ public class AdminController {
 
     // 관리자가 가입자 삭제할 수 있는 기능
     @DeleteMapping("/admin/users/{userId}")
-    public ResponseEntity<Void> deleteUser(@PathVariable String userId) {
+    public ResponseEntity<Map<String, String>> deleteUser(@PathVariable String userId) {
         // 서비스 호출해서 userId에 해당하는 사용자 삭제
         adminService.deleteUser(userId);
-        return ResponseEntity.noContent().build(); // 204 No Content
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "사용자가 삭제되었습니다.");
+        return ResponseEntity.ok(response); // 200 OK + JSON 응답
     }
 
     // 관리자 로그아웃
 
     // 사례 목록 조회
 
-
-
-
-//    // 관리자 '업데이트' 페이지 열기
-//    @GetMapping("/update")
-//    public String showUpdatePage() {
-//        return "update_cases";
-//    }
-//
-//    // 버튼 눌렀을 때 실제 업데이트 실행
-//    @PostMapping("/update")
-//    public String updateCases() {
-//
-//        adminService.updateCases();   // 사례 업데이트
-//        return "redirect:/cases/cases"; // 업데이트 후 사례 목록 페이지로 이동
-//    }
-//
-//    // 관리자가 가입자 관리할 수 있는 기능
-//    @GetMapping("/member")
-//    public String manageMember(Model model) {
-//
-//
-//        List<User> users = adminService.getAllUsers();  // 관리자면 DB에서 회원 목록 가져오기
-//        model.addAttribute("users", users);
-//        return "admin_management";
-//
-//    }
-//
-
+    // 회원 권한 업데이트 기능
+   // @PutMapping("/admin/users/{userId}/role")
+   // public ResponseEntity<Void> updateUserRole(String userId, String role) {
+   //     adminService.updateUserRole(userId, role);
+    //}
 }

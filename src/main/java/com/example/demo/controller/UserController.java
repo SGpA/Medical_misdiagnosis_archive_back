@@ -92,30 +92,48 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인 필요");
         }
     }
-    
+
     // 유저 계정 삭제
     @DeleteMapping("/users/profile")
     public ResponseEntity<?> deleteUserProfile(HttpSession session) {
         User exitUser = (User) session.getAttribute("loginUser");
 
-        if(exitUser != null) {
+        if (exitUser != null) {
             userService.deleteUser(exitUser);
             session.invalidate();
             return ResponseEntity.ok(Map.of("message", "계정 삭제 완료"));
-        }
-        else
+        } else
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "로그인 필요"));
     }
 
     // 유저 비밀번호 변경
     @PostMapping("/users/{userId}/password")
-    public ResponseEntity<?> updateUserPassword() {
+    public ResponseEntity<?> updateUserPassword(
+            @PathVariable String userId,
+            @RequestBody String newPassword,
+            HttpSession session) {
 
+        System.out.println(newPassword);
 
+        userService.updateUserPassword(userId, newPassword);
+        session.invalidate();
+        return ResponseEntity.ok(Map.of("message", "비밀번호가 변경되었습니다. 다시 로그인해주세요"));
     }
 
     // 북마크에 사례 추가
-    @PostMapping("/users/bookmarks")
+    //@PostMapping("/users/bookmarks")
+    //public ResponseEntity<?> updateUserPassword() {
 
 
+    //}
+
+
+    // 북마크 사례 가져오기
+
+    // 북마크한 사례 제거
+    // @DeleteMapping("/users/bookmarks/{caseId}")
+    // public ResponseEntity<?> removeBookmark() {
+
+    //}
+    // 검색 기록 가져오기
 }

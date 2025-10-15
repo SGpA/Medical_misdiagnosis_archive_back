@@ -1,7 +1,9 @@
 package com.example.demo.service;
 
+import com.example.demo.document_and_entity.BookmarkRepository;
 import com.example.demo.document_and_entity.User;
 import com.example.demo.document_and_entity.UserRepository;
+import com.mongodb.lang.NonNull;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
 
@@ -15,11 +17,13 @@ public class AdminService {
 
     private final UserRepository userRepository;
     private final CaseService caseService;
+    private final BookmarkRepository bookmarkRepository;
 
     // 생성자 통해 repository 초기화
-    public AdminService(UserRepository userRepository, CaseService caseService) {
+    public AdminService(UserRepository userRepository, CaseService caseService, BookmarkRepository bookmarkRepository) {
         this.userRepository = userRepository;
         this.caseService = caseService;
+        this.bookmarkRepository = bookmarkRepository;
     }
 
     // 어드민 권한 체크 기능
@@ -39,7 +43,8 @@ public class AdminService {
     }
 
     // 유저 삭제하기 기능
-    public void deleteUser(String userId) {
+    public void deleteUser(@NonNull String userId) {
+        bookmarkRepository.deleteById(userId);
         userRepository.deleteById(userId);
     }
 
@@ -47,4 +52,9 @@ public class AdminService {
     public List<User> findByRole(String role) {
         return userRepository.findByRole(role);
     }
+
+    // 유저 권한 변경
+    //public void updateUserRole(String userId, String role) {
+    //    userRepository.changeRole(role);
+   // }
 }

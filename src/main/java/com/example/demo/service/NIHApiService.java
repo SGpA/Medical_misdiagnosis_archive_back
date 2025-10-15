@@ -15,23 +15,18 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.example.demo.service.PubMedParser.*;
-
 @Service
 public class NIHApiService {
 
     @Value("${external.api.key}")
     private String apiKey;
-    private static final String API_KEY = ""; // API 키 유출 주의!!
-    private static final String BASE_SEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi";
-    private static final String BASE_SUMMARY_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi";
-    private static final String BASE_FETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi";
 
+    private static final String BASE_SEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi";
+    private static final String BASE_FETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi";
 
     private final RestTemplate restTemplate;
     private final CaseRepository caseRepository;
@@ -42,86 +37,124 @@ public class NIHApiService {
     }
 
     private Document parseXml(String xml) throws Exception {
+        if (xml == null || xml.isEmpty()) return null;
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         DocumentBuilder builder = factory.newDocumentBuilder();
         InputStream is = new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
         return builder.parse(is);
     }
 
+    private String getElementTextSafe(Element parent, String tag) {
+        if (parent == null || tag == null) return null;
+        NodeList nodes = parent.getElementsByTagName(tag);
+        if (nodes.getLength() == 0) return null;
+        return nodes.item(0).getTextContent();
+    }
 
     public List<Case> fetchMisdiagnosisCases() {
-        int retmax = 50;
+        final int RETMAX = 50;
+        final int SLEEP_MS = 1200;
         List<Case> newCases = new ArrayList<>();
 
         try {
-            // 검색 키워드 확장
-            String term = "misdiagnosis[Title/Abstract] OR diagnostic error[Title/Abstract] OR wrong diagnosis[Title/Abstract]";
-            String encodedTerm = URLEncoder.encode(term, "UTF-8");
+            // 1️⃣ 검색 키워드
+            String term = "misdiagnosis OR \"diagnostic error\" OR \"wrong diagnosis\"";
+            String encodedTerm = URLEncoder.encode(term, StandardCharsets.UTF_8);
 
-            // 1. 최초 API 호출로 총 개수(totalCount)를 확인
-            String countUrl = BASE_SEARCH_URL + "?db=pubmed&term=" + encodedTerm + "&retmax=0&apikey=" + API_KEY;
+            // 2️⃣ 총 개수 확인
+            String countUrl = BASE_SEARCH_URL + "?db=pubmed&term=" + encodedTerm + "&retmax=0&apikey=" + apiKey;
             String countXml = restTemplate.getForObject(countUrl, String.class);
-            int totalCount = Integer.parseInt(getElementText(parseXml(countXml).getDocumentElement(), "Count"));
+            if (countXml == null) {
+                System.out.println("❌ countXml이 null입니다.");
+                return Collections.emptyList();
+            }
 
-            // 2. DB에 이미 저장된 모든 PMID를 한 번에 가져와 Set으로 변환
-            Set<String> existingIdSet = caseRepository.findAllPmids().stream().collect(Collectors.toSet());
+            Document countDoc = parseXml(countXml);
+            String countStr = getElementTextSafe(countDoc.getDocumentElement(), "Count");
+            int totalCount = (countStr != null) ? Integer.parseInt(countStr) : 0;
+            if (totalCount == 0) {
+                System.out.println("🔹 검색 결과가 없습니다.");
+                return Collections.emptyList();
+            }
 
-            // 3. 페이지네이션을 통해 모든 검색 결과 순회
-            for (int retstart = 0; retstart < totalCount; retstart += retmax) {
+            // 3️⃣ 이미 저장된 PMID
+            Set<String> existingPmids = new HashSet<>(caseRepository.findAllPmids());
+
+            // 4️⃣ 페이지 단위로 순회
+            for (int retstart = 0; retstart < totalCount; retstart += RETMAX) {
                 String searchUrl = BASE_SEARCH_URL
-                        + "?db=pubmed&term=" + encodedTerm + "&retstart=" + retstart
-                        + "&retmax=" + retmax + "&apikey=" + API_KEY;
+                        + "?db=pubmed&term=" + encodedTerm
+                        + "&retstart=" + retstart
+                        + "&retmax=" + RETMAX
+                        + "&apikey=" + apiKey;
 
                 String searchXml = restTemplate.getForObject(searchUrl, String.class);
-                NodeList idNodes = parseXml(searchXml).getElementsByTagName("Id");
+                if (searchXml == null) continue;
 
-                List<String> idsToFetch = new ArrayList<>();
+                Document searchDoc = parseXml(searchXml);
+                NodeList idNodes = (searchDoc != null) ? searchDoc.getElementsByTagName("Id") : null;
+                if (idNodes == null || idNodes.getLength() == 0) continue;
 
-                // DB에 없는 ID만 필터링하여 리스트에 추가
+                List<String> newIds = new ArrayList<>();
                 for (int i = 0; i < idNodes.getLength(); i++) {
                     String id = idNodes.item(i).getTextContent();
-                    if (!existingIdSet.contains(id)) {
-                        idsToFetch.add(id);
+                    if (id != null && !existingPmids.contains(id)) newIds.add(id);
+                }
+                if (newIds.isEmpty()) continue;
+
+                // 5️⃣ 상세 정보 조회
+                String idsParam = String.join(",", newIds);
+                String fetchUrl = BASE_FETCH_URL + "?db=pubmed&id=" + idsParam + "&retmode=xml&apikey=" + apiKey;
+                Thread.sleep(SLEEP_MS + new Random().nextInt(300));
+
+                String fetchXml = restTemplate.getForObject(fetchUrl, String.class);
+                if (fetchXml == null) continue;
+
+                Document fetchDoc = parseXml(fetchXml);
+                NodeList articles = (fetchDoc != null) ? fetchDoc.getElementsByTagName("PubmedArticle") : null;
+                if (articles == null || articles.getLength() == 0) continue;
+
+                List<Case> batch = new ArrayList<>();
+                for (int i = 0; i < articles.getLength(); i++) {
+                    try {
+                        Element article = (Element) articles.item(i);
+                        String pmid = getElementTextSafe(article, "PMID");
+                        if (pmid == null || existingPmids.contains(pmid)) continue;
+
+                        String title = getElementTextSafe(article, "ArticleTitle");
+                        String abstractText = getElementTextSafe(article, "AbstractText");
+
+                        // 키워드 포함 여부 확인 (대소문자 구분 없음)
+                        boolean containsKeyword = false;
+                        if (title != null && title.toLowerCase().matches(".*(misdiagnosis|diagnostic error|wrong diagnosis).*")) {
+                            containsKeyword = true;
+                        }
+                        if (!containsKeyword && abstractText != null && abstractText.toLowerCase().matches(".*(misdiagnosis|diagnostic error|wrong diagnosis).*")) {
+                            containsKeyword = true;
+                        }
+                        if (!containsKeyword) continue;
+
+                        Case c = parseArticleToCase(article);
+                        c.setPmid(pmid);
+
+                        batch.add(c);
+                        existingPmids.add(pmid);
+
+                    } catch (Exception innerEx) {
+                        System.out.println("❗ 특정 논문 파싱 실패: " + innerEx.getMessage());
                     }
                 }
 
-                // 새로운 ID가 있을 경우에만 상세 정보 fetch
-                if (!idsToFetch.isEmpty()) {
-                    String idsString = String.join(",", idsToFetch);
-                    String fetchUrl = BASE_FETCH_URL + "?db=pubmed&id=" + idsString + "&retmode=xml&apikey=" + API_KEY;
-
-                    // API 호출 속도 제한(rate-limit) 준수
-                    Thread.sleep(1500);
-
-                    String fetchXml = restTemplate.getForObject(fetchUrl, String.class);
-                    NodeList articles = parseXml(fetchXml).getElementsByTagName("PubmedArticle");
-
-                    for (int i = 0; i < articles.getLength(); i++) {
-                        Element article = (Element) articles.item(i);
-                        Case c = new Case();
-                        // XML 파싱 로직을 Helper 메소드로 분리하는 것을 추천합니다.
-                        c.setTitle(getElementText(article, "ArticleTitle"));
-                        c.setDescription(getElementText(article, "AbstractText"));
-                        c.setAuthors(getAuthors(article));
-                        c.setPubDate(getPubDate(article));
-                        c.setPmid(getElementText(article, "PMID")); // PMID 필드 추가
-
-                        String doi = getArticleId(article, "doi");
-                        if (doi != null && !doi.isEmpty()) c.setLink("https://doi.org/" + doi);
-                        else c.setLink("https://pubmed.ncbi.nlm.nih.gov/" + c.getPmid());
-
-                        newCases.add(c);
-                        // 1. DB에 새로운 사례 저장
-                        caseRepository.save(c);
-                        // 2. 현재 실행 내에서 중복 저장을 막기 위해 set에 추가
-                        existingIdSet.add(c.getPmid());
-                    }
+                if (!batch.isEmpty()) {
+                    caseRepository.saveAll(batch);
+                    newCases.addAll(batch);
                 }
             }
+
         } catch (Exception e) {
-            // 예외 발생 시 로깅
-            e.printStackTrace();
+            System.out.println("❌ PubMed 데이터 수집 중 오류 발생: " + e.getMessage());
         }
+
         return newCases;
     }
 }

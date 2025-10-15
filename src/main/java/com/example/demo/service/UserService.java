@@ -64,9 +64,20 @@ public class UserService {
     }
 
     // 유저 비밀번호 변경
-    public void updateUserPassword() {
+    public void updateUserPassword(String userId, String newPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("유저를 찾을 수 없습니다."));
 
+        // 보통 비밀번호는 그대로 저장하지 않고 BCrypt 같은 걸로 암호화해야 합니다.
+        String encodedPassword = passwordEncoder.encode(newPassword);
+        user.setPassword(encodedPassword);
+
+        userRepository.save(user);
     }
+
+    // 북마크에 사례 추가
+   // public void addBookmark()
+
 
     // [서비스 패턴] 적용해야할 목록
 

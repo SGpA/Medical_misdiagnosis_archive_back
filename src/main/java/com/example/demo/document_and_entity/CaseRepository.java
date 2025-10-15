@@ -11,4 +11,6 @@ public interface CaseRepository extends MongoRepository<Case, String> {
 
     @Query(value = "{}", fields = "{ 'pmid' : 1 }")
     List<String> findAllPmids();
+
+    List<Case> findByTitle(String title, String description);
 }

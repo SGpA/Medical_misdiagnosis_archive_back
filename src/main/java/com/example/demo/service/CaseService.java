@@ -2,6 +2,9 @@ package com.example.demo.service;
 
 import com.example.demo.document_and_entity.Case;
 import com.example.demo.document_and_entity.CaseRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,7 +29,16 @@ public class CaseService {
         }
     }
 
+    // 사례 가져오기 (Pubmed -> DB)
     public List<Case> getAllCases() {
         return caseRepository.findAll();
     }
+
+    // 사례 가져오기 (DB -> 프론트)
+    public Page<Case> getCasesByAdmin(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return caseRepository.findAll(pageable); // 페이지 정보를 그대로 반환
+    }
+
+
 }
