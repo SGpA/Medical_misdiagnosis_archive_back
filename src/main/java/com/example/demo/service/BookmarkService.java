@@ -5,6 +5,7 @@ import com.example.demo.document_and_entity.BookmarkRepository;
 import com.example.demo.document_and_entity.Case;
 import com.example.demo.document_and_entity.CaseRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -30,6 +31,18 @@ public class BookmarkService {
             bookmark.setUserId(userId);
             bookmark.setCaseId(caseId);
             bookmarkRepository.save(bookmark);
+        }
+    }
+
+    @Transactional // ⭐️ 삭제 작업이므로 트랜잭션 처리
+    public void removeBookmark(String userId, String caseId) {
+        long deletedCount = bookmarkRepository.deleteByUserIdAndCaseId(userId, caseId);
+        if (deletedCount == 0) {
+            // 삭제할 북마크가 없었던 경우 (선택적 로깅 또는 예외 처리)
+            System.out.println("삭제할 북마크를 찾지 못했습니다. User ID: " + userId + ", Case ID: " + caseId);
+            // throw new BookmarkNotFoundException("삭제할 북마크 없음"); // 필요시 예외 발생
+        } else {
+            System.out.println("북마크 삭제 완료. User ID: " + userId + ", Case ID: " + caseId);
         }
     }
 

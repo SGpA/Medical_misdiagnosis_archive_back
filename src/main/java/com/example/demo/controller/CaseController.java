@@ -1,22 +1,17 @@
 package com.example.demo.controller;
 
 import com.example.demo.document_and_entity.*;
-import com.example.demo.service.AdminService;
-import com.example.demo.service.BookmarkService;
+import com.example.demo.dto.CaseDto;
+import com.example.demo.dto.CaseSearchRequestDto;
 import com.example.demo.service.CaseService;
-import com.example.demo.service.UserService;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-//@Controller
-//@RequestMapping("/cases")
 @RestController
 @RequestMapping("/api")
 @CrossOrigin(origins = "http://localhost:3000",
@@ -24,28 +19,10 @@ import java.util.Map;
 public class CaseController {
 
     private final CaseService caseService;
-    private final UserService userService;
-    private final AdminService adminService;
-    private final BookmarkService bookmarkService;
 
-    public CaseController(CaseService caseService, BookmarkService bookmarkService,
-                          UserService userService, AdminService adminService) {
+    public CaseController(CaseService caseService) {
         this.caseService = caseService;
-        this.adminService = adminService;
-        this.userService = userService;
-        this.bookmarkService = bookmarkService;
     }
-
-    // 오진사례 페이지 구성
-//    @GetMapping("")
-//    public String showCases(Model model) {
-//
-//
-//
-//
-//        model.addAttribute("cases", caseService.getAllCases());
-//        return "cases";
-//    }
 
     // 사례 업데이트
     @PostMapping("/admin/cases/import")
@@ -80,16 +57,32 @@ public class CaseController {
     }
 
     // 검색창 사례 관리 (DB -> 프론트)
+//    @GetMapping("/cases/search")
+//    public Page<Case> searchCases(@RequestParam(required = false) String query,
+//                                  @RequestParam(defaultValue = "0") int page,
+//                                  @RequestParam(defaultValue = "20") int size) {
+//
+//
+//        System.out.println("=== 사례 검색 호출===");
+//        System.out.println("=== " + query + " " + page + " " + size);
+//        System.out.println("=== 사례 검색 종료===");
+//
+//        // 데이터 전부 가져오기 X , 일정 페이지만 가져오게 함
+//        Pageable pageable = PageRequest.of(page, size);
+//        return caseService.searchCases(query, pageable);
+//    }
 
 
+    // 전체 사례 검색
+    @GetMapping("/search")
+    public Page<CaseDto> getAllSearchCases(@ModelAttribute CaseSearchRequestDto request) {
+        return caseService.findAllCases(request);
+    }
 
-
-    // 유저가 원하는 사례를 저장목록에 저장할 수 있게 함
-    //@PostMapping("/bookmark")
-    //public String bookMark(@RequestParam String caseId, HttpSession session) {
-       // User user = userService.checkUser(session);
-
-       // bookmarkService.addBookmark(user.getId(), caseId);
-       // return "redirect:/cases/cases";
-   // }
+    // 메인 화면 사례 가져오기
+    @GetMapping("/search/latest")
+    public ResponseEntity<List<Case>> getLatestCases() {
+        List<Case> latestCases = caseService.getLatestCases();
+        return ResponseEntity.ok(latestCases);
+    }
 }

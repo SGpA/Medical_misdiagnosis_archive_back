@@ -3,20 +3,46 @@ package com.example.demo.service;
 import com.example.demo.document_and_entity.User;
 import com.example.demo.document_and_entity.UserRepository;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
-public class UserService {
+public class UserService implements UserDetailsService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+    private final EmailService emailService;
+
+    @Override // 👈 Override 확인!
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException { // 👈 시그니처 확인!
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("..."));
+        return user; // 👈 User가 UserDetails를 구현했으므로 OK
+    }
+
 
     // 생성자 통해 repository 초기화
-    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder,
+                       EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
+    }
+    
+    // 유저 젇보 가져오기
+    public User getLoginUser(HttpSession session) {
+        User loginUser = (User) session.getAttribute("loginUser");
+
+        if (loginUser == null) {
+            throw new RuntimeException("로그인 필요"); // 필요하면 커스텀 예외로 바꿔도 됨
+        }
+        return loginUser;
     }
 
     // 유저 회원 가입 기능 (어드민은 가입해놓고, DB에서 직접 수정함)
@@ -75,12 +101,56 @@ public class UserService {
         userRepository.save(user);
     }
 
-    // 북마크에 사례 추가
-   // public void addBookmark()
+    // 비밀번호 찾기 메일
+    // 메일을 발송하는 sendNewPasswordByMail 구현
+    @Transactional
+    public void sendPasswordResetLink(String email) {
+        // 1. 이메일로 사용자 찾기
+        // 🚨 .orElse(null) 이나 .orElseThrow() 대신 .ifPresent() 사용!
+        userRepository.findByEmail(email).ifPresent(user -> {
 
+            // 2. 토큰 생성 및 만료 시간 설정 (예: 1시간)
+            String token = UUID.randomUUID().toString();
+            LocalDateTime expiryTime = LocalDateTime.now().plusHours(1);
 
-    // [서비스 패턴] 적용해야할 목록
+            // 3. User 엔티티에 토큰과 만료 시간 저장
+            user.setResetPasswordToken(token);
+            user.setResetTokenExpiryTime(expiryTime);
+            userRepository.save(user); // (JPA의 경우 @Transactional로 자동 더티 체킹될 수 있음)
 
-    // 유저 로그인 기능
-    // 유저 로그아웃 기능
+            // 4. 이메일 발송
+            emailService.sendPasswordResetEmail(user.getEmail(), token);
+        });
+
+        // 🚨 사용자가 존재하지 않더라도, 보안을 위해 아무 작업도 하지 않고 조용히 종료합니다.
+        // (Controller는 항상 긍정 응답을 보냅니다)
+    }
+
+    /**
+     * 2. 비밀번호 재설정 (reset-password)
+     */
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        // 1. 유효한 토큰으로 사용자 찾기
+        User user = userRepository.findByResetPasswordToken(token)
+                .orElseThrow(() -> new IllegalArgumentException("유효하지 않은 토큰입니다."));
+
+        // 2. 토큰 만료 시간 검증
+        if (user.getResetTokenExpiryTime().isBefore(LocalDateTime.now())) {
+            // 만료 시 토큰을 무효화하고 예외 발생
+            user.setResetPasswordToken(null);
+            user.setResetTokenExpiryTime(null);
+            userRepository.save(user);
+            throw new IllegalArgumentException("토큰이 만료되었습니다. 다시 요청해주세요.");
+        }
+
+        // 3. 새 비밀번호 해시 및 업데이트
+        user.setPassword(passwordEncoder.encode(newPassword));
+
+        // 4. 토큰 무효화 (필수! 일회용으로 사용)
+        user.setResetPasswordToken(null);
+        user.setResetTokenExpiryTime(null);
+
+        userRepository.save(user);
+    }
 }

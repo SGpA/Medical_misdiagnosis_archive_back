@@ -1,5 +1,7 @@
 package com.example.demo.document_and_entity;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
@@ -12,5 +14,7 @@ public interface CaseRepository extends MongoRepository<Case, String> {
     @Query(value = "{}", fields = "{ 'pmid' : 1 }")
     List<String> findAllPmids();
 
-    List<Case> findByTitle(String title, String description);
+    List<Case> findByTitle(String title);
+
+    Page<Case> findAll(Pageable pageable);
 }

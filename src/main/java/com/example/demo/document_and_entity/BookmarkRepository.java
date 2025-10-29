@@ -13,5 +13,5 @@ public interface BookmarkRepository extends MongoRepository<Bookmark, String> {
     boolean existsByUserIdAndCaseId(String userId, String caseId);
 
     // 특정 사용자의 특정 사례 삭제
-    void deleteByUserIdAndCaseId(String userId, String caseId);
+    long deleteByUserIdAndCaseId(String userId, String caseId);
 }

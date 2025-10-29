@@ -11,5 +11,5 @@ public interface UserRepository extends MongoRepository<User, String> {
     List<User> findByRole(String role);
     List<User> findAll(); // 회원 전체 조회
     void deleteById(String id); // 탈퇴
-
+    Optional<User> findByResetPasswordToken(String token);
 }
