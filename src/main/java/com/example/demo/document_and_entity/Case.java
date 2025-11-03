@@ -6,6 +6,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Document(collection = "cases")
 public class Case {
@@ -45,5 +46,8 @@ public class Case {
     @Getter
     @Setter
     private String link;
+    @Getter
+    @Setter
+    private List<String> tags;
 
 }

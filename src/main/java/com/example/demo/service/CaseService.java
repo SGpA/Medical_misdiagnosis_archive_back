@@ -4,6 +4,7 @@ import com.example.demo.document_and_entity.*;
 import com.example.demo.dto.CaseDto;
 import com.example.demo.dto.CaseSearchRequestDto;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.data.domain.*;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -11,8 +12,10 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -49,9 +52,8 @@ public class CaseService {
     }
 
     // 사례 가져오기 (DB -> 프론트)
-    public Page<Case> getCasesByAdmin(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return caseRepository.findAll(pageable); // 페이지 정보를 그대로 반환
+    public Page<Case> getCasesByAdmin(Pageable pageable) {
+        return caseRepository.findAll(pageable);
     }
 
 
@@ -88,130 +90,9 @@ public class CaseService {
 
         return new PageImpl<>(results, pageable, total);
     }
-
-    // 모든 Case 문서를 찾는 서비스 메소드
-//    public Page<CaseDto> findAllCases(CaseSearchRequestDto request) {
-//
-//        Query mongoQuery = new Query(); // 1. 몽고DB 쿼리 객체 생성
-//        List<Criteria> criteriaList = new ArrayList<>(); // 2. 모든 조건을 담을 리스트
-//
-//        // 3. Pageable 객체 생성 (⭐️ 정렬(Sort) 로직 포함!)
-//        Sort sort;
-//        if ("severity".equals(request.getSort())) {
-//            // 예: 심각도(severity) 필드로 내림차순 정렬 (DB 필드명 확인!)
-//            sort = Sort.by(Sort.Direction.DESC, "severity");
-//        } else if ("age".equals(request.getSort())) {
-//            // 예: 나이(age) 필드로 오름차순 정렬 (DB 필드명 확인!)
-//            sort = Sort.by(Sort.Direction.ASC, "age");
-//        } else {
-//            // 기본값: 게시일(pubDate) 필드로 내림차순 (최신순) - 필드명 'pubDate'로 가정
-//            sort = Sort.by(Sort.Direction.DESC, "pubDate");
-//        }
-//        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
-//
-//        // 4. 검색어(query) 조건 추가
-//        if (StringUtils.hasText(request.getQuery())) {
-//            Pattern pattern = Pattern.compile(request.getQuery(), Pattern.CASE_INSENSITIVE);
-//            // 'title', 'initialDiagnosis', 'finalDiagnosis' 중 하나라도 일치하면
-//            // (⚠️ Case 엔티티/DB에 initialDiagnosis, finalDiagnosis 필드가 없다면 제거!)
-//            criteriaList.add(new Criteria().orOperator(
-//                    Criteria.where("title").regex(pattern),
-//                    Criteria.where("initialDiagnosis").regex(pattern), // ⚠️ 필드 확인
-//                    Criteria.where("finalDiagnosis").regex(pattern)  // ⚠️ 필드 확인
-//            ));
-//        }
-//
-//        // 5. ⭐️ 고급 필터(Filters) 조건 추가 (모두 AND 조건으로)
-//        // (⚠️ Case 엔티티/DB에 해당 필드가 없다면 제거!)
-//        if (StringUtils.hasText(request.getSpecialty())) {
-//            criteriaList.add(Criteria.where("specialty").is(request.getSpecialty())); // ⚠️ 필드 확인
-//        }
-//        if (StringUtils.hasText(request.getSeverity())) {
-//            criteriaList.add(Criteria.where("severity").is(request.getSeverity()));   // ⚠️ 필드 확인
-//        }
-//        if (StringUtils.hasText(request.getAgeGroup())) {
-//            criteriaList.add(Criteria.where("ageGroup").is(request.getAgeGroup()));   // ⚠️ 필드 확인
-//        }
-//        if (StringUtils.hasText(request.getGender())) {
-//            criteriaList.add(Criteria.where("gender").is(request.getGender()));     // ⚠️ 필드 확인
-//        }
-//        if (StringUtils.hasText(request.getDateRange())) {
-//            // (날짜 범위 로직 추가 필요 - 예: 필드명 'pubDate', 값 "2024-01-01~2024-12-31")
-//            // String[] dates = request.getDateRange().split("~");
-//            // if (dates.length == 2) {
-//            //    LocalDate startDate = LocalDate.parse(dates[0]);
-//            //    LocalDate endDate = LocalDate.parse(dates[1]);
-//            //    criteriaList.add(Criteria.where("pubDate").gte(startDate).lte(endDate)); // 타입 주의
-//            // }
-//        }
-//
-//        // 6. ⭐️ 모든 조건을 'AND'로 묶어서 쿼리에 적용
-//        if (!criteriaList.isEmpty()) {
-//            mongoQuery.addCriteria(new Criteria().andOperator(criteriaList.toArray(new Criteria[0])));
-//        }
-//
-//        // 7. 쿼리 실행 (1: 카운트)
-//        long total = mongoTemplate.count(mongoQuery, Case.class);
-//
-//        // 8. 쿼리 실행 (2: 실제 데이터)
-//        mongoQuery.with(pageable); // 정렬 및 페이징 적용
-//        List<Case> results = mongoTemplate.find(mongoQuery, Case.class);
-//
-//        // --- ⬇️ 북마크 정보 가져와서 DTO로 변환 ⬇️ ---
-//
-//        // 9. 현재 로그인 사용자 ID 가져오기
-//        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-//        String currentUserId = null;
-//        // ⭐️ 인증 상태가 유효할 때만 진행
-//        if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName())) {
-//
-//            // 1. Authentication 객체에서 'Username' (사용자 이메일) 가져오기
-//            String userEmail = authentication.getName(); // ⬅️ 가장 확실한 방법 (이메일)
-//            System.out.println("### User Email (getName()): " + userEmail);
-//
-//            // 2. 이메일로 DB에서 User 엔티티를 다시 조회하여 ID를 가져옵니다.
-//            User user = userRepository.findByEmail(userEmail).orElse(null); // ⭐️ 주입받은 UserRepository 사용
-//
-//            if (user != null) {
-//                currentUserId = user.getId(); // ⭐️ DB ID 사용
-//                System.out.println("### Current User ID (DB Lookup): " + currentUserId);
-//            } else {
-//                System.out.println("### ERROR: Could not find User in DB with email: " + userEmail);
-//            }
-//        } else {
-//            // ⭐️ 로그인 안 된 경우 처리
-//            System.out.println("### User is not authenticated or anonymous. Skipping bookmark lookup.");
-//        }
-//
-//        // 10. 로그인 사용자의 북마크된 Case ID 목록(Set) 가져오기
-//        Set<String> bookmarkedCaseIds = Collections.emptySet(); // 기본값: 비어있음
-//        if (currentUserId != null) {
-//            List<Bookmark> userBookmarks = bookmarkService.getBookmarks(currentUserId);
-//            System.out.println("### User Bookmarks count for ID " + currentUserId + ": " + userBookmarks.size());
-//            bookmarkedCaseIds = bookmarkService.changeSetBookmarks(userBookmarks); // Set<String> 반환
-//            System.out.println("User " + currentUserId + " has " + bookmarkedCaseIds.size() + " bookmarks.");
-//            System.out.println("### Bookmarked Case IDs Set: " + bookmarkedCaseIds);
-//        } else {
-//            System.out.println("### Skipping bookmark lookup because currentUserId is null.");
-//        }
-//
-//        // 11. ⭐️ List<Case> -> List<CaseDto> 변환 (북마크 여부 설정)
-//        Set<String> finalBookmarkedCaseIds = bookmarkedCaseIds; // effectively final
-//        List<CaseDto> resultsDto = results.stream()
-//                .map(caseEntity -> CaseDto.fromEntity(
-//                        caseEntity,
-//                        // 현재 사례의 ID가 북마크 목록 Set에 있는지 확인
-//                        finalBookmarkedCaseIds.contains(caseEntity.getId())
-//                ))
-//                .collect(Collectors.toList());
-//
-//        // --- ⬆️ DTO 변환 완료 ⬆️ ---
-//
-//        System.out.println("검색 결과 DTO " + resultsDto.size() + "건 (Total: " + total + ")");
-//
-//        // 12. ✅ Page<CaseDto> 객체로 최종 반환
-//        return new PageImpl<>(resultsDto, pageable, total);
-//    }
+    
+    
+    // 전체 사례 검색
     public Page<CaseDto> findAllCases(CaseSearchRequestDto request) {
 
         Query mongoQuery = new Query();
@@ -242,21 +123,21 @@ public class CaseService {
         }
 
         // 3. 고급 필터 조건 추가
-        if (StringUtils.hasText(request.getSpecialty())) {
-            criteriaList.add(Criteria.where("specialty").is(request.getSpecialty()));
-        }
-        if (StringUtils.hasText(request.getSeverity())) {
-            criteriaList.add(Criteria.where("severity").is(request.getSeverity()));
-        }
-        if (StringUtils.hasText(request.getAgeGroup())) {
-            criteriaList.add(Criteria.where("ageGroup").is(request.getAgeGroup()));
-        }
-        if (StringUtils.hasText(request.getGender())) {
-            criteriaList.add(Criteria.where("gender").is(request.getGender()));
-        }
-        if (StringUtils.hasText(request.getDateRange())) {
-            // 날짜 범위 로직 필요 시 구현
-        }
+//        if (StringUtils.hasText(request.getSpecialty())) {
+//            criteriaList.add(Criteria.where("specialty").is(request.getSpecialty()));
+//        }
+//        if (StringUtils.hasText(request.getSeverity())) {
+//            criteriaList.add(Criteria.where("severity").is(request.getSeverity()));
+//        }
+//        if (StringUtils.hasText(request.getAgeGroup())) {
+//            criteriaList.add(Criteria.where("ageGroup").is(request.getAgeGroup()));
+//        }
+//        if (StringUtils.hasText(request.getGender())) {
+//            criteriaList.add(Criteria.where("gender").is(request.getGender()));
+//        }
+//        if (StringUtils.hasText(request.getDateRange())) {
+//            // 날짜 범위 로직 필요 시 구현
+//        }
 
         // 4. 모든 조건 AND 적용
         if (!criteriaList.isEmpty()) {
@@ -282,7 +163,7 @@ public class CaseService {
                 System.out.println("### ERROR: Cannot find user with email: " + userEmail);
             }
         } else {
-            System.out.println("### User not authenticated or anonymous. Skipping bookmark lookup. (caseService)");
+            System.out.println("### User not authenticated or anonymous. Skipping bookmark lookup. (caseService - findallcases)");
         }
 
         // 8. 북마크 조회
@@ -305,7 +186,64 @@ public class CaseService {
 
     // 메인 화면 예시 사례
     public List<Case> getLatestCases() {
-        Pageable pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequest.of(0, 4, Sort.by(Sort.Direction.DESC, "createdAt"));
         return caseRepository.findAll(pageable).getContent();
+    }
+
+    // 상세 사례 페이지
+    public CaseDto getCaseDetailById(String id) {
+
+        Case caseEntity = caseRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("사례를 찾을 수 없습니다: " + id));
+
+        // 3. 북마크 상태 초기화
+        boolean isBookmarked = false;
+
+        // 4. 인증 상태 확인 및 북마크 여부 계산 (로그인된 경우에만 수행)
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName())) {
+            String userEmail = authentication.getName();
+            User user = userRepository.findByEmail(userEmail).orElse(null);
+
+            if (user != null) {
+                String currentUserId = user.getId();
+
+                Set<String> bookmarkedCaseIds = bookmarkService.changeSetBookmarks(
+                        bookmarkService.getBookmarks(currentUserId)
+                );
+                isBookmarked = bookmarkedCaseIds.contains(caseEntity.getId());
+            }
+        }
+        return CaseDto.fromEntity(caseEntity, isBookmarked);
+    }
+
+    @Transactional // ⬅️ 삭제 작업은 트랜잭션으로 보호
+    public void deleteCase(String caseId) {
+        if (!caseRepository.existsById(caseId)) {
+            throw new RuntimeException("삭제하려는 사례 ID " + caseId + "를 찾을 수 없습니다.");
+        }
+        caseRepository.deleteById(caseId);
+
+        System.out.println("CASE DELETED: " + caseId);
+    }
+    
+    // 사례 수정
+    @Transactional
+    public Case updateCase(String caseId, Case updatedCase, String adminEmail) {
+
+        Case existingCase = caseRepository.findById(caseId)
+                .orElseThrow(() -> new RuntimeException("수정하려는 사례 ID를 찾을 수 없습니다: " + caseId));
+
+        existingCase.setTitle(updatedCase.getTitle());
+        existingCase.setDescription(updatedCase.getDescription());
+        existingCase.setTags(updatedCase.getTags());
+        existingCase.setSummary(updatedCase.getSummary());
+        Case savedCase = caseRepository.save(existingCase);
+
+        // 확인용 코드
+        System.out.println("CASE MODIFIED: ID " + savedCase.getId() + " by ADMIN: " + adminEmail);
+
+        return savedCase; 
     }
 }

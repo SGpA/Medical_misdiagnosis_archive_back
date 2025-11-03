@@ -17,4 +17,5 @@ public interface CaseRepository extends MongoRepository<Case, String> {
     List<Case> findByTitle(String title);
 
     Page<Case> findAll(Pageable pageable);
+//    Optional<Case> findByPmid(String pmid);
 }

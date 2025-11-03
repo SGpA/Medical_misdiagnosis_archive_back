@@ -21,6 +21,8 @@ import static com.example.demo.service.PubMedParser.*;
 @Service
 public class NIHApiService {
 
+    private static final int MAX_CASES_LIMIT = 30;
+
     @Value("${external.api.key}")
     private String apiKey;
 
@@ -75,6 +77,9 @@ public class NIHApiService {
                 System.out.println("🔹 검색 결과가 없습니다.");
                 return Collections.emptyList();
             }
+
+            int fetchLimit = Math.min(totalCount, MAX_CASES_LIMIT);
+            System.out.println("✅ 총 " + totalCount + "건 중 " + fetchLimit + "건을 수집합니다.");
 
             // 3️⃣ 이미 저장된 PMID
             Set<String> existingPmids = new HashSet<>(caseRepository.findAllPmids());
@@ -147,6 +152,11 @@ public class NIHApiService {
                 if (!batch.isEmpty()) {
                     caseRepository.saveAll(batch);
                     newCases.addAll(batch);
+                }
+
+                // 다음 루프에서 fetchLimit을 초과할 경우 종료
+                if (retstart + RETMAX >= fetchLimit) {
+                    break;
                 }
             }
 
