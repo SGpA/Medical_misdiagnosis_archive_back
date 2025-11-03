@@ -3,6 +3,9 @@ package com.example.demo.dto;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
 @Setter
 public class CaseSearchRequestDto {
@@ -11,6 +14,7 @@ public class CaseSearchRequestDto {
     private int page = 0;      // (기본값 0)
     private int size = 20;     // (기본값 20)
     private String sort = "date"; // (기본값 "date")
+    private List<String> tagFilters = new ArrayList<>();
 
     // 고급 필터 (프론트 filters state와 일치)
     private String specialty;

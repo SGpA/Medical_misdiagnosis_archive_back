@@ -21,7 +21,7 @@ import static com.example.demo.service.PubMedParser.*;
 @Service
 public class NIHApiService {
 
-    private static final int MAX_CASES_LIMIT = 30;
+    private static final int MAX_CASES_LIMIT = 3000;
 
     @Value("${external.api.key}")
     private String apiKey;

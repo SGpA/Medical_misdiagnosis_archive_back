@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.*;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.security.core.Authentication;
@@ -29,13 +30,6 @@ public class CaseService {
     private final UserRepository userRepository;
     private final NIHApiService nihApiService;
     private final BookmarkService bookmarkService;
-
-//    public CaseService(MongoTemplate mongoTemplate, CaseRepository caseRepository, NIHApiService nihApiService, BookmarkService bookmarkService) {
-//        this.mongoTemplate = mongoTemplate;
-//        this.caseRepository = caseRepository;
-//        this.nihApiService = nihApiService;
-//        this.bookmarkService = bookmarkService;
-//    }
 
     // API 키 통해서 오진 사례 업데이트하는 기능
     public void updateCasesFromApi() {
@@ -91,12 +85,45 @@ public class CaseService {
         return new PageImpl<>(results, pageable, total);
     }
     
-    
+    // 검색 필터 - 태그
+    public List<String> findUniqueTags() {
+
+        List<Case> allCases = caseRepository.findAll();
+
+        // 2. ⭐️ Java Stream을 사용하여 tags 배열에서 모든 고유 값만 추출합니다.
+        List<String> uniqueTags = allCases.stream()
+                // 각 Case의 tags 배열을 Stream으로 해체합니다 (flatMap)
+                .flatMap(c -> {
+                    // tags 필드가 null인 경우를 대비하여 안전 장치 추가
+                    List<String> tags = c.getTags();
+                    return (tags != null ? tags.stream() : java.util.stream.Stream.empty());
+                })
+                // 빈 문자열이거나 null인 값은 제외합니다.
+                .filter(StringUtils::hasText)
+                // 중복된 값을 제거합니다.
+                .distinct()
+                .collect(Collectors.toList());
+
+        System.out.println("✅ Java Stream으로 고유 태그 " + uniqueTags.size() + "개 추출 완료.");
+
+        return uniqueTags;
+    }
+
     // 전체 사례 검색
     public Page<CaseDto> findAllCases(CaseSearchRequestDto request) {
 
         Query mongoQuery = new Query();
         List<Criteria> criteriaList = new ArrayList<>();
+        List<String> selectedTags = request.getTagFilters();
+
+        if (!selectedTags.isEmpty()) {
+            // ⭐️ $all 연산자 사용: tags 배열 필드가 selectedTags의 모든 값을 포함해야 함
+            criteriaList.add(Criteria.where("tags").all(selectedTags));
+
+            // 💡 주석: 만약 OR 검색(하나라도 포함)이 필요하다면 $in을 사용합니다.
+            // criteriaList.add(Criteria.where("tags").in(selectedTags));
+        }
+
 
         // 1. 정렬(Sort) 및 페이징 설정
         Sort sort;
@@ -118,26 +145,12 @@ public class CaseService {
             criteriaList.add(new Criteria().orOperator(
                     Criteria.where("title").regex(pattern),
                     Criteria.where("initialDiagnosis").regex(pattern),
-                    Criteria.where("finalDiagnosis").regex(pattern)
+                    Criteria.where("finalDiagnosis").regex(pattern),
+                    Criteria.where("title").regex(pattern),
+                    Criteria.where("tags").regex(pattern),
+                    Criteria.where("authors").regex(pattern)
             ));
         }
-
-        // 3. 고급 필터 조건 추가
-//        if (StringUtils.hasText(request.getSpecialty())) {
-//            criteriaList.add(Criteria.where("specialty").is(request.getSpecialty()));
-//        }
-//        if (StringUtils.hasText(request.getSeverity())) {
-//            criteriaList.add(Criteria.where("severity").is(request.getSeverity()));
-//        }
-//        if (StringUtils.hasText(request.getAgeGroup())) {
-//            criteriaList.add(Criteria.where("ageGroup").is(request.getAgeGroup()));
-//        }
-//        if (StringUtils.hasText(request.getGender())) {
-//            criteriaList.add(Criteria.where("gender").is(request.getGender()));
-//        }
-//        if (StringUtils.hasText(request.getDateRange())) {
-//            // 날짜 범위 로직 필요 시 구현
-//        }
 
         // 4. 모든 조건 AND 적용
         if (!criteriaList.isEmpty()) {
@@ -239,6 +252,8 @@ public class CaseService {
         existingCase.setDescription(updatedCase.getDescription());
         existingCase.setTags(updatedCase.getTags());
         existingCase.setSummary(updatedCase.getSummary());
+        existingCase.setInitialDiagnosis(updatedCase.getInitialDiagnosis());
+        existingCase.setCorrectDiagnosis(updatedCase.getCorrectDiagnosis());
         Case savedCase = caseRepository.save(existingCase);
 
         // 확인용 코드

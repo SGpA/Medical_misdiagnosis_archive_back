@@ -56,22 +56,24 @@ public class SecurityConfig {
                 .securityContext(context -> context.securityContextRepository(new HttpSessionSecurityContextRepository()))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        // 공개 경로 (permitAll)
-                        .requestMatchers("/api/auth/**", "/api/cases/**", "/api/search", "/api/search/**" /* "/api/auth/register", "/api/auth/logout"*/).permitAll() // 로그인, 회원가입, 로그아웃 API
-                        // .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll() // 비밀번호 찾기
-                        // .requestMatchers(HttpMethod.GET).permitAll() // 사례 조회
+                                // 공개 경로 (permitAll)
+                                .requestMatchers("/api/auth/**", "/api/cases/**", "/api/search", "/api/search/**" /* "/api/auth/register", "/api/auth/logout"*/).permitAll() // 로그인, 회원가입, 로그아웃 API
+                                .requestMatchers(HttpMethod.GET, "/api/tags/unique").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/chat").permitAll()
+                                // .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll() // 비밀번호 찾기
+                                // .requestMatchers(HttpMethod.GET).permitAll() // 사례 조회
 
-                        // ADMIN 권한
-                        .requestMatchers("/api/admin/**" /*"/api/member/**", "/api/update_cases"*/).hasRole("ADMIN")
+                                // ADMIN 권한
+                                .requestMatchers("/api/admin/**" /*"/api/member/**", "/api/update_cases"*/).hasRole("ADMIN")
 //                        .requestMatchers(HttpMethod.PATCH, "/api/admin/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/admin/cases/import").hasRole("ADMIN")
+                                .requestMatchers(HttpMethod.POST, "/api/admin/cases/import").hasRole("ADMIN")
 
-                        // 로그인 사용자만 (authenticated)
-                        .requestMatchers("/api/users/**"/* "/api/mypage", "/api/saved", "/api/bookmark" */).authenticated()
+                                // 로그인 사용자만 (authenticated)
+                                .requestMatchers("/api/users/**"/* "/api/mypage", "/api/saved", "/api/bookmark" */).authenticated()
 //                        .requestMatchers("/api/users/bookmarks/**").authenticated()
 //                        .requestMatchers("/api/users/profile").authenticated()
-                        // 나머지 모든 요청은 인증 필요
-                        .anyRequest().authenticated()
+                                // 나머지 모든 요청은 인증 필요
+                                .anyRequest().authenticated()
                 )
 
                 // (3-6) HTTP Basic 인증 비활성화

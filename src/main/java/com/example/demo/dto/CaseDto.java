@@ -20,6 +20,8 @@ public class CaseDto {
     private List<String> tags;
     private boolean bookmarked;
     private String summary;
+    private String initialDiagnosis;
+    private String correctDiagnosis;
 
     public static CaseDto fromEntity(Case entity, boolean isBookmarked) {
         CaseDto dto = new CaseDto();
@@ -33,6 +35,8 @@ public class CaseDto {
         dto.setTags(entity.getTags());
         dto.setLink(entity.getLink());
         dto.setSummary(entity.getSummary());
+        dto.setInitialDiagnosis(entity.getInitialDiagnosis());
+        dto.setCorrectDiagnosis(entity.getCorrectDiagnosis());
 
         dto.setBookmarked(isBookmarked);
 

@@ -49,5 +49,11 @@ public class Case {
     @Getter
     @Setter
     private List<String> tags;
+    @Getter
+    @Setter
+    private String InitialDiagnosis;
+    @Getter
+    @Setter
+    private String correctDiagnosis;
 
 }

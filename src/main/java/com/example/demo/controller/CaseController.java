@@ -142,4 +142,12 @@ public class CaseController {
                     .body(Map.of("message", "사례 수정 실패: " + e.getMessage()));
         }
     }
+
+    @GetMapping("/tags/unique") // ⬅️ 프론트엔드에서 호출할 경로
+    public ResponseEntity<List<String>> getUniqueTags() {
+
+        List<String> tags = caseService.findUniqueTags();
+
+        return ResponseEntity.ok(tags);
+    }
 }
