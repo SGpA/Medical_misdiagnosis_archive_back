@@ -60,7 +60,7 @@ public class CaseService {
             return caseRepository.findAll(pageable);
         }
 
-        // 2. 검색어가 있는 경우
+        // 검색어가 있는 경우
         System.out.println("검색어 있음: " + query);
         Query mongoQuery = new Query();
 
@@ -73,10 +73,10 @@ public class CaseService {
                 Criteria.where("finalDiagnosis").regex(pattern)
         ));
 
-        // 3. Paging을 적용하기 *전*에 전체 카운트부터 계산합니다.
+        // Paging을 적용하기 *전*에 전체 카운트부터 계산
         long total = mongoTemplate.count(mongoQuery, Case.class);
 
-        // 4. 카운트 계산 후, 실제 데이터를 가져오기 위해 Paging 정보를 쿼리에 추가합니다.
+        // 카운트 계산 후, 실제 데이터를 가져오기 위해 Paging 정보를 쿼리에 추가
         mongoQuery.with(pageable);
         List<Case> results = mongoTemplate.find(mongoQuery, Case.class);
 
@@ -90,7 +90,7 @@ public class CaseService {
 
         List<Case> allCases = caseRepository.findAll();
 
-        // 2. ⭐️ Java Stream을 사용하여 tags 배열에서 모든 고유 값만 추출합니다.
+        // Java Stream을 사용하여 tags 배열에서 모든 고유 값만 추출
         List<String> uniqueTags = allCases.stream()
                 // 각 Case의 tags 배열을 Stream으로 해체합니다 (flatMap)
                 .flatMap(c -> {
@@ -117,15 +117,11 @@ public class CaseService {
         List<String> selectedTags = request.getTagFilters();
 
         if (!selectedTags.isEmpty()) {
-            // ⭐️ $all 연산자 사용: tags 배열 필드가 selectedTags의 모든 값을 포함해야 함
             criteriaList.add(Criteria.where("tags").all(selectedTags));
-
-            // 💡 주석: 만약 OR 검색(하나라도 포함)이 필요하다면 $in을 사용합니다.
-            // criteriaList.add(Criteria.where("tags").in(selectedTags));
         }
 
 
-        // 1. 정렬(Sort) 및 페이징 설정
+        // 정렬(Sort) 및 페이징 설정
         Sort sort;
         switch (request.getSort()) {
             case "severity":
@@ -139,7 +135,7 @@ public class CaseService {
         }
         Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
 
-        // 2. 검색어(query) 조건 추가
+        // 검색어(query) 조건 추가
         if (StringUtils.hasText(request.getQuery())) {
             Pattern pattern = Pattern.compile(request.getQuery(), Pattern.CASE_INSENSITIVE);
             criteriaList.add(new Criteria().orOperator(
@@ -152,19 +148,19 @@ public class CaseService {
             ));
         }
 
-        // 4. 모든 조건 AND 적용
+        // 모든 조건 AND 적용
         if (!criteriaList.isEmpty()) {
             mongoQuery.addCriteria(new Criteria().andOperator(criteriaList.toArray(new Criteria[0])));
         }
 
-        // 5. 카운트 계산
+        // 카운트 계산
         long total = mongoTemplate.count(mongoQuery, Case.class);
 
-        // 6. 페이징 및 정렬 적용
+        // 페이징 및 정렬 적용
         mongoQuery.with(pageable);
         List<Case> results = mongoTemplate.find(mongoQuery, Case.class);
 
-        // 7. 로그인 사용자 ID 가져오기
+        // 로그인 사용자 ID 가져오기
         String currentUserId = null;
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
@@ -179,14 +175,14 @@ public class CaseService {
             System.out.println("### User not authenticated or anonymous. Skipping bookmark lookup. (caseService - findallcases)");
         }
 
-        // 8. 북마크 조회
+        // 북마크 조회
         Set<String> bookmarkedCaseIds = Collections.emptySet();
         if (currentUserId != null) {
             List<Bookmark> userBookmarks = bookmarkService.getBookmarks(currentUserId);
             bookmarkedCaseIds = bookmarkService.changeSetBookmarks(userBookmarks);
         }
 
-        // 9. DTO 변환 (북마크 여부 반영)
+        // DTO 변환 (북마크 여부 반영)
         Set<String> finalBookmarkedCaseIds = bookmarkedCaseIds;
         List<CaseDto> resultsDto = results.stream()
                 .map(caseEntity -> CaseDto.fromEntity(caseEntity,
@@ -209,10 +205,10 @@ public class CaseService {
         Case caseEntity = caseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("사례를 찾을 수 없습니다: " + id));
 
-        // 3. 북마크 상태 초기화
+        // 북마크 상태 초기화
         boolean isBookmarked = false;
 
-        // 4. 인증 상태 확인 및 북마크 여부 계산 (로그인된 경우에만 수행)
+        // 인증 상태 확인 및 북마크 여부 계산 (로그인된 경우에만 수행)
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName())) {
@@ -231,7 +227,7 @@ public class CaseService {
         return CaseDto.fromEntity(caseEntity, isBookmarked);
     }
 
-    @Transactional // ⬅️ 삭제 작업은 트랜잭션으로 보호
+    @Transactional // 삭제 작업은 트랜잭션으로 보호
     public void deleteCase(String caseId) {
         if (!caseRepository.existsById(caseId)) {
             throw new RuntimeException("삭제하려는 사례 ID " + caseId + "를 찾을 수 없습니다.");
