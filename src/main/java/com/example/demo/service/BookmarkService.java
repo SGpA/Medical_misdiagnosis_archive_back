@@ -34,7 +34,7 @@ public class BookmarkService {
         }
     }
 
-    @Transactional // ⭐️ 삭제 작업이므로 트랜잭션 처리
+    @Transactional // 삭제 작업이므로 트랜잭션 처리
     public void removeBookmark(String userId, String caseId) {
         long deletedCount = bookmarkRepository.deleteByUserIdAndCaseId(userId, caseId);
         if (deletedCount == 0) {
