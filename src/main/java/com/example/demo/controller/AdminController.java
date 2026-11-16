@@ -38,7 +38,7 @@ public class AdminController {
             // role에 따른 필터링
             return adminService.findByRole(role);
         }
-        // 기본: 전체 유저 반환
+        // 전체 유저 반환
         return adminService.getAllUsers();
     }
 
@@ -56,17 +56,16 @@ public class AdminController {
     @PatchMapping("/admin/users/{userId}/role")
     public ResponseEntity<?> updateUserRole(
             @PathVariable String userId,
-            @RequestBody UserRoleUpdateRequestDto request, // ⬅️ DTO로 요청 본문 수신
-            Authentication authentication // ⬅️ Spring Security가 제공하는 관리자 정보
+            @RequestBody UserRoleUpdateRequestDto request, // DTO로 요청 본문 수신
+            Authentication authentication // Spring Security가 제공하는 관리자 정보
     ) {
-        // 1. 현재 로그인한 관리자 이메일 추출
-        // Authentication.getName()은 UserDetailsService에서 반환하는 principal, 일반적으로 이메일입니다.
+        // 현재 로그인한 관리자 이메일 추출
         String adminEmail = authentication.getName();
 
-        // 2. 새 역할 값 추출
+        // 새 역할 값 추출
         String newRole = request.getRole();
 
-        // 3. 서비스 호출
+        // 서비스 호출
         try {
             adminService.updateUserRole(userId, newRole, adminEmail);
 
