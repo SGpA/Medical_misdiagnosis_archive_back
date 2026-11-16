@@ -11,12 +11,11 @@ public class EmailService {
 
     private final JavaMailSender javaMailSender;
 
-    // 🚨 실제 서비스에서는 application.yml 이나 별도 Config에서 주입받으세요.
+    // [제미나이 AI 의견] 실제 서비스에서는 application.yml 이나 별도 Config에서 주입받으세요.
     private final String FRONTEND_RESET_URL = "http://localhost:3000/auth/change-password";
 
 
     public void sendPasswordResetEmail(String toEmail, String token) {
-        // 🚨 링크는 프론트엔드 URL이어야 합니다.
         String resetUrl = FRONTEND_RESET_URL + "?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();
