@@ -58,23 +58,23 @@ public class AdminService {
     @Transactional // 데이터 일관성 보장
     public void updateUserRole(String targetUserId, String newRole, String adminEmail) {
 
-        // 1. 유효성 검사 (역할이 유효한 값인지 확인)
+        // 유효성 검사
         if (!newRole.equals("ADMIN") && !newRole.equals("USER")) {
             throw new IllegalArgumentException("유효하지 않은 역할 값입니다: " + newRole);
         }
 
-        // 2. 대상 사용자 조회 (없으면 예외 발생)
+        // 대상 사용자 조회
         User targetUser = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다: " + targetUserId));
 
-        // 3. 권한 변경 및 업데이트 시간 기록
+        // 권한 변경 및 업데이트 시간 기록
         targetUser.setRole(newRole);
         targetUser.setUpdatedAt(LocalDateTime.now());
 
-        // 4. DB 저장 (MongoDB는 save()로 업데이트 수행)
+        // DB 저장 (MongoDB는 save()로 업데이트)
         userRepository.save(targetUser);
 
-        // 5. ⭐️ 감사 로그 출력 (실제 운영 환경에서는 파일/DB에 기록)
+        // 감사 로그 출력 
         System.out.println("ADMIN ACTION: User " + targetUser.getEmail() +
                 " (" + targetUserId + ") role changed to " + newRole +
                 " by ADMIN: " + adminEmail);
