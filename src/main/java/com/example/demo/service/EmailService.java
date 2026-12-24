@@ -18,7 +18,6 @@ public class EmailService {
 
 
     public void sendPasswordResetEmail(String toEmail, String token) {
-        // 🚨 링크는 프론트엔드 URL이어야 합니다.
         String resetUrl = frontendUrl + "/auth/change-password?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();

@@ -39,15 +39,16 @@ public class BookmarkController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "로그인이 필요합니다."));
         }
 
-        // ⭐️ Principal에서 User ID 가져오기 (DB ID 사용!)
+        // Principal에서 User ID 가져오기 (DB ID 사용)
         String userId = null;
         Object principal = authentication.getPrincipal();
         if (principal instanceof User) {
             userId = ((User) principal).getId();
         } else if (principal instanceof String) {
+            // [제미나이 AI 의견]
             // (String ID를 직접 사용하는 경우는 드뭅니다)
             // userId = (String) principal;
-            // ⭐️ 또는 UserDetails에서 username(email)을 가져와서 DB에서 User ID 다시 조회
+            // 또는 UserDetails에서 username(email)을 가져와서 DB에서 User ID 다시 조회
             // String userEmail = authentication.getName();
             // User user = userRepository.findByEmail(userEmail).orElse(null);
             // if (user != null) userId = user.getId();
@@ -60,7 +61,7 @@ public class BookmarkController {
         }
 
         try {
-            bookmarkService.addBookmark(userId, caseId); // ⭐️ DB User ID 전달
+            bookmarkService.addBookmark(userId, caseId); // DB User ID 전달
             return ResponseEntity.ok(Map.of("message", "북마크가 추가되었습니다."));
         } catch (Exception e) {
             System.err.println("북마크 추가 오류: " + e.getMessage());
@@ -70,7 +71,7 @@ public class BookmarkController {
         }
     }
 
-    // ⬇️⬇️⬇️ 북마크 삭제 API 추가 ⬇️⬇️⬇️
+    // 북마크 삭제 API
     @DeleteMapping("/users/bookmarks/{caseId}")
     // ✅ [수정] @PathVariable 이름 명시 (위 addBookmark 주석 참고)
     public ResponseEntity<?> removeBookmark(@PathVariable("caseId") String caseId) {
@@ -79,7 +80,7 @@ public class BookmarkController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "로그인이 필요합니다."));
         }
 
-        // ⭐️ Principal에서 User ID 가져오기
+        // Principal에서 User ID 가져오기
         String userId = null;
         Object principal = authentication.getPrincipal();
         if (principal instanceof User) {
@@ -92,7 +93,7 @@ public class BookmarkController {
         }
 
         try {
-            // ⭐️ BookmarkService에 삭제 메서드 추가 필요!
+            // BookmarkService에 삭제 메서드 추가해야함
             bookmarkService.removeBookmark(userId, caseId); // 예시
             return ResponseEntity.ok(Map.of("message", "북마크가 삭제되었습니다."));
         } catch (Exception e) {
@@ -102,7 +103,7 @@ public class BookmarkController {
         }
     }
 
-    // ⬇️⬇️⬇️ 마이페이지용 북마크 목록 조회 API 추가 ⬇️⬇️⬇️
+    // 마이페이지용 북마크 목록 조회 API 추가
     @GetMapping("/users/bookmarks")
     public ResponseEntity<?> getMyBookmarks() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -110,12 +111,12 @@ public class BookmarkController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "로그인이 필요합니다."));
         }
 
-        // ⭐️ Principal에서 User ID 가져오기
+        // Principal에서 User ID 가져오기
         String userId = null;
         Object principal = authentication.getPrincipal();
         if (principal instanceof User) {
             userId = ((User) principal).getId();
-        } // ... (위와 동일한 ID 추출 로직) ...
+        } 
 
         if (userId == null) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -123,10 +124,10 @@ public class BookmarkController {
         }
 
         try {
-            // 1. 사용자의 북마크 정보 (Bookmark 객체 리스트) 가져오기
+            // 사용자의 북마크 정보 (Bookmark 객체 리스트) 가져오기
             List<Bookmark> bookmarks = bookmarkService.getBookmarks(userId);
 
-            // 2. 북마크된 Case ID 목록 (Set<String>) 추출
+            // 북마크된 Case ID 목록 (Set<String>) 추출
             Set<String> bookmarkedCaseIds = bookmarkService.changeSetBookmarks(bookmarks);
 
             if (bookmarkedCaseIds.isEmpty()) {
@@ -134,16 +135,16 @@ public class BookmarkController {
                 return ResponseEntity.ok(Collections.emptyList());
             }
 
-            // 3. Case ID 목록으로 실제 Case 객체 리스트 조회
+            // Case ID 목록으로 실제 Case 객체 리스트 조회
             List<Case> bookmarkedCases = bookmarkService.viewCases(bookmarkedCaseIds);
 
-            // 4. Case 리스트 -> CaseDto 리스트 변환 (⭐️ 북마크 여부는 항상 true!)
+            // Case 리스트 -> CaseDto 리스트 변환 (북마크 여부는 항상 true)
             List<CaseDto> bookmarksDto = bookmarkedCases.stream()
                     // 각 Case를 CaseDto로 변환, bookmarked는 true로 설정
                     .map(caseEntity -> CaseDto.fromEntity(caseEntity, true))
                     .collect(Collectors.toList());
 
-            return ResponseEntity.ok(bookmarksDto); // ✅ DTO 리스트 반환
+            return ResponseEntity.ok(bookmarksDto); // DTO 리스트 반환
 
         } catch (Exception e) {
             System.err.println("북마크 목록 조회 오류: " + e.getMessage());

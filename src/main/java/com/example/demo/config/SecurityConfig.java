@@ -36,19 +36,19 @@ public class SecurityConfig {
         return authenticationConfiguration.getAuthenticationManager();
     }
 
-    // ✅ DaoAuthenticationProvider Bean 수정
+    // DaoAuthenticationProvider Bean 수정
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
         authProvider.setUserDetailsService(userService); // UserDetailsService 설정 (OK)
-        authProvider.setPasswordEncoder(passwordEncoder); // ⭐️ 메서드 호출() 대신 멤버 변수 사용
+        authProvider.setPasswordEncoder(passwordEncoder); // 메서드 호출() 대신 멤버 변수 사용
         return authProvider;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                // (3-1) CORS 설정 (credentials 허용 필수)
+                // CORS 설정 (credentials 허용 필수)
                 .cors(cors -> cors.configurationSource(request -> {
                     CorsConfiguration config = new CorsConfiguration();
                     // ✅ [수정] 프론트 주소를 설정값(app.cors.allowed-origins)으로 받도록 변경. 기본값은 기존과 동일한 localhost:3000.
@@ -56,10 +56,10 @@ public class SecurityConfig {
                     config.setAllowedOrigins(allowedOrigins); // 프론트 주소
                     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
                     config.setAllowedHeaders(List.of("*"));
-                    config.setAllowCredentials(true); // ⭐️ 쿠키 허용
+                    config.setAllowCredentials(true); // 쿠키 허용
                     return config;
                 }))
-                // (3-3) ⭐️ 세션 저장 방식 설정 (STATELESS 아님!)
+                // 세션 저장 방식 설정
                 .securityContext(context -> context.securityContextRepository(new HttpSessionSecurityContextRepository()))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
@@ -95,9 +95,9 @@ public class SecurityConfig {
                                 .anyRequest().authenticated()
                 )
 
-                // (3-6) HTTP Basic 인증 비활성화
+                // HTTP Basic 인증 비활성화
                 .httpBasic(basic -> basic.disable())
-                // (3-7) ⭐️ 인증 실패 시 401 응답 (리다이렉트 방지)
+                // 인증 실패 시 401 응답 (리다이렉트 방지)
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) ->
                         response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "인증되지 않은 사용자입니다.")
                 ))

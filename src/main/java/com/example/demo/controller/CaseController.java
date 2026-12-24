@@ -27,20 +27,19 @@ public class CaseController {
         this.caseService = caseService;
     }
 
-    // 사례 임포트 해오기
+    // 사례 임포트
     @PostMapping("/admin/cases/import")
     public ResponseEntity<?> updateCases(Authentication authentication) {
 
         String adminIdentifier = authentication.getName();
         if (authentication.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
-            // ⛔️ 이 블록은 SecurityConfig의 hasRole("ADMIN") 때문에 실행되면 안 되지만, 방어적 코드로 유지 가능
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "관리자 권한이 필요합니다."));
         }
 
         try {
             int savedCount = caseService.updateCasesFromApi();
 
-            // 3. ⭐️ 성공 로그에 관리자 정보 포함
+            // 성공 로그에 관리자 정보 포함
             System.out.println("✅ ADMIN ACTION: Data import completed by " + adminIdentifier + " (" + savedCount + "건)");
 
             return ResponseEntity.ok(Map.of("message", "사례 업데이트 완료", "savedCount", savedCount));
@@ -69,15 +68,15 @@ public class CaseController {
     // ✅ [수정] @PathVariable 이름 명시 ('-parameters' 플래그 없이 컴파일돼도 동작하도록)
     public ResponseEntity<?> deleteCase(@PathVariable("id") String id) {
         try {
-            // 1. 서비스에 삭제 요청
+            // 서비스에 삭제 요청
             caseService.deleteCase(id);
 
-            // 2. 성공 응답 반환
+            // 성공 응답 반환
             return ResponseEntity.ok(Map.of("message", "사례 ID " + id + "가 성공적으로 삭제되었습니다."));
 
         } catch (RuntimeException e) {
             System.err.println("사례 삭제 실패: " + id + ", 에러: " + e.getMessage());
-            // 3. 사례를 찾을 수 없거나 DB 오류 시 404/500 반환
+            // 사례를 찾을 수 없거나 DB 오류 시 404/500 반환
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         }
     }
@@ -91,22 +90,21 @@ public class CaseController {
     // 사례 관리 (DB -> 프론트)
     @GetMapping("/admin/cases/getCases")
     public ResponseEntity<Map<String, Object>> getAdminCases(
-            // ⭐️ @RequestParam으로 page와 size를 받습니다.
+            // @RequestParam으로 page와 size를 받음
             // ✅ [수정] @RequestParam 이름("page") 명시
-            @RequestParam(name = "page", defaultValue = "0") int page, // ⬅️ 프론트에서 0-based로 변환했거나, 1-based로 보내서 여기서 0으로 사용할 경우
+            @RequestParam(name = "page", defaultValue = "0") int page, // 프론트에서 0-based로 변환했거나, 1-based로 보내서 여기서 0으로 사용할 경우
             @RequestParam(name = "size", defaultValue = "30") int size) {
 
-        // 1. Pageable 객체 생성
+        // Pageable 객체 생성
         Pageable pageable = PageRequest.of(page, size);
 
-        // 2. 서비스 호출 (adminService에 메서드가 있다고 가정)
+        // 서비스 호출
         Page<Case> casePage = caseService.getCasesByAdmin(pageable);
 
-        // 3. 응답 Map 생성 및 반환
+        // 응답 Map 생성 및 반환
         Map<String, Object> response = new HashMap<>();
         response.put("cases", casePage.getContent());
         response.put("totalPages", casePage.getTotalPages());
-        // ⭐️ 응답 구조 확인: 프론트엔드가 { cases, totalPages }를 기대하는지 확인
 
         return ResponseEntity.ok(response);
     }
@@ -161,7 +159,7 @@ public class CaseController {
         }
     }
 
-    @GetMapping("/tags/unique") // ⬅️ 프론트엔드에서 호출할 경로
+    @GetMapping("/tags/unique") // 프론트엔드에서 호출할 경로
     public ResponseEntity<List<String>> getUniqueTags() {
 
         List<String> tags = caseService.findUniqueTags();

@@ -1,7 +1,7 @@
 # 오해 — 의료 오진 사례 아카이브 (Backend)
 
 > 실제 논문에 보고된 **의료 오진 사례**를 모아 검색·학습할 수 있게 만든 웹 서비스입니다.
-> 2025 학술제 출품작입니다.
+> 2025 순천향대학교 의료IT공학과 학술제 졸업작품입니다. (2025-11-04 제출)
 
 이 저장소는 **백엔드(Spring Boot)** 입니다. 프론트엔드(Next.js)는 [SGpA/medical-case-archive](https://github.com/SGpA/medical-case-archive)에 있습니다.
 
@@ -194,3 +194,11 @@ demo/src/main/java/com/example/demo/
 ├── document_and_entity/   # MongoDB 문서(Case, User, Bookmark, Post, Comment)와 Repository
 └── dto/                   # 요청·응답 DTO
 ```
+
+---
+
+## 개선해야 할 점
+
+- ~~의사 등 의료 실무진의 피드백을 반영할 수 있는 창구~~ → 커뮤니티 게시판으로 추가
+- 학습 페이지(노트 등) 기능 도입
+- 커뮤니티 댓글에 답글(대댓글) 기능

@@ -14,7 +14,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(loginUserInterceptor)
-                .addPathPatterns("/**") // 모든 주소에 인터셉터를 적용합니다.
-                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/error"); // 단, css나 js 같은 정적 파일 경로는 제외합니다.
+                .addPathPatterns("/**") // 모든 주소에 인터셉터를 적용
+                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/error"); // css나 js 같은 정적 파일 경로는 제외
     }
 }

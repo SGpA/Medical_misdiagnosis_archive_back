@@ -87,12 +87,13 @@ public class NIHApiService {
         final int SLEEP_MS = 1200;
         List<Case> newCases = new ArrayList<>();
 
+        // [제미나이 AI] 도움 받음. 도저히 해결이 안돼서
         try {
-            // 1️⃣ 검색 키워드
+            // 검색 키워드
             String term = "misdiagnosis OR \"diagnostic error\" OR \"wrong diagnosis\"";
             String encodedTerm = URLEncoder.encode(term, StandardCharsets.UTF_8);
 
-            // 2️⃣ 총 개수 확인
+            // 총 개수 확인
             String countUrl = BASE_SEARCH_URL + "?db=pubmed&term=" + encodedTerm + "&retmax=0&apikey=" + apiKey;
             String countXml = restTemplate.getForObject(countUrl, String.class);
             if (countXml == null) {
@@ -111,11 +112,11 @@ public class NIHApiService {
             int fetchLimit = Math.min(totalCount, MAX_CASES_LIMIT);
             System.out.println("✅ 총 " + totalCount + "건 중 " + fetchLimit + "건을 수집합니다.");
 
-            // 3️⃣ 이미 저장된 PMID
+            // 이미 저장된 PMID
             Set<String> existingPmids = new HashSet<>(caseRepository.findAllPmids());
 
-            // 4️⃣ 페이지 단위로 순회
-            // ⚠️ 기존: retstart < totalCount 조건 + continue 시 break 체크를 건너뜀
+            // 페이지 단위로 순회
+            // ✅ [수정] 기존: retstart < totalCount 조건 + continue 시 break 체크를 건너뜀
             //    → 수십만 건 전체를 끝없이 순회. fetchLimit 기준으로 반복하도록 수정.
             for (int retstart = 0; retstart < fetchLimit; retstart += RETMAX) {
                 if (cancelRequested.get() || Thread.currentThread().isInterrupted()) {
@@ -143,7 +144,7 @@ public class NIHApiService {
                 }
                 if (newIds.isEmpty()) continue;
 
-                // 5️⃣ 상세 정보 조회
+                // 상세 정보 조회
                 String idsParam = String.join(",", newIds);
                 String fetchUrl = BASE_FETCH_URL + "?db=pubmed&id=" + idsParam + "&retmode=xml&apikey=" + apiKey;
                 Thread.sleep(SLEEP_MS + new Random().nextInt(300));
