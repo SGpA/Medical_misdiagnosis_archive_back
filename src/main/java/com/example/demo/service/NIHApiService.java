@@ -16,6 +16,7 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.example.demo.service.PubMedParser.*;
 @Service
@@ -52,7 +53,36 @@ public class NIHApiService {
         return nodes.item(0).getTextContent();
     }
 
+    // 가져오기 작업 실행 중 여부 / 중지 요청 여부
+    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final AtomicBoolean cancelRequested = new AtomicBoolean(false);
+
+    public boolean isRunning() {
+        return running.get();
+    }
+
+    // 실행 중인 가져오기 작업에 중지 요청
+    public boolean requestCancel() {
+        if (!running.get()) return false;
+        cancelRequested.set(true);
+        return true;
+    }
+
     public List<Case> fetchMisdiagnosisCases() {
+        // 이미 실행 중이면 중복 실행 방지 (버튼 연타/새로고침 후 재요청 등)
+        if (!running.compareAndSet(false, true)) {
+            throw new IllegalStateException("이미 데이터 가져오기가 진행 중입니다.");
+        }
+        cancelRequested.set(false);
+        try {
+            return doFetchMisdiagnosisCases();
+        } finally {
+            running.set(false);
+            cancelRequested.set(false);
+        }
+    }
+
+    private List<Case> doFetchMisdiagnosisCases() {
         final int RETMAX = 50;
         final int SLEEP_MS = 1200;
         List<Case> newCases = new ArrayList<>();
@@ -85,7 +115,14 @@ public class NIHApiService {
             Set<String> existingPmids = new HashSet<>(caseRepository.findAllPmids());
 
             // 4️⃣ 페이지 단위로 순회
-            for (int retstart = 0; retstart < totalCount; retstart += RETMAX) {
+            // ⚠️ 기존: retstart < totalCount 조건 + continue 시 break 체크를 건너뜀
+            //    → 수십만 건 전체를 끝없이 순회. fetchLimit 기준으로 반복하도록 수정.
+            for (int retstart = 0; retstart < fetchLimit; retstart += RETMAX) {
+                if (cancelRequested.get() || Thread.currentThread().isInterrupted()) {
+                    System.out.println("⏹️ 데이터 가져오기가 중지되었습니다. (" + newCases.size() + "건 저장됨)");
+                    break;
+                }
+
                 String searchUrl = BASE_SEARCH_URL
                         + "?db=pubmed&term=" + encodedTerm
                         + "&retstart=" + retstart
@@ -152,11 +189,6 @@ public class NIHApiService {
                 if (!batch.isEmpty()) {
                     caseRepository.saveAll(batch);
                     newCases.addAll(batch);
-                }
-
-                // 다음 루프에서 fetchLimit을 초과할 경우 종료
-                if (retstart + RETMAX >= fetchLimit) {
-                    break;
                 }
             }
 

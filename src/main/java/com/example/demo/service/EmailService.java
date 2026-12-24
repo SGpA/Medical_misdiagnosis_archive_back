@@ -4,6 +4,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 @RequiredArgsConstructor // 생성자 자동 생성해줌
@@ -11,13 +12,14 @@ public class EmailService {
 
     private final JavaMailSender javaMailSender;
 
-    // 🚨 실제 서비스에서는 application.yml 이나 별도 Config에서 주입받으세요.
-    private final String FRONTEND_RESET_URL = "http://localhost:3000/auth/change-password";
+    // ✅ [수정] 프론트 주소를 설정값(app.frontend-url)으로 받도록 변경. 미지정 시 기존과 같은 localhost:3000
+    @Value("${app.frontend-url:http://localhost:3000}")
+    private String frontendUrl;
 
 
     public void sendPasswordResetEmail(String toEmail, String token) {
         // 🚨 링크는 프론트엔드 URL이어야 합니다.
-        String resetUrl = FRONTEND_RESET_URL + "?token=" + token;
+        String resetUrl = frontendUrl + "/auth/change-password?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);

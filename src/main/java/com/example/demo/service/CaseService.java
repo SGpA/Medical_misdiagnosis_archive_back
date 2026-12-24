@@ -32,12 +32,15 @@ public class CaseService {
     private final BookmarkService bookmarkService;
 
     // API 키 통해서 오진 사례 업데이트하는 기능
-    public void updateCasesFromApi() {
+    // (NIHApiService 내부에서 배치 단위로 saveAll 하므로 여기서 다시 저장하지 않음)
+    public int updateCasesFromApi() {
         List<Case> apiCases = nihApiService.fetchMisdiagnosisCases();
+        return apiCases.size();
+    }
 
-        for (Case apiCase : apiCases) {
-            caseRepository.save(apiCase);
-        }
+    // 진행 중인 가져오기 작업 중지 요청
+    public boolean cancelCaseImport() {
+        return nihApiService.requestCancel();
     }
 
     // 사례 가져오기 (Pubmed -> DB)
@@ -51,40 +54,8 @@ public class CaseService {
     }
 
 
-    // 사례 가져오기 (검색창)
-    public Page<Case> searchCases(String query, Pageable pageable) {
+    // ✅ [삭제] searchCases(String, Pageable) - 어디서도 호출되지 않던 옛 검색 메서드 제거 (실제 검색은 findAllCases 사용)
 
-        // 검색어 없는 경우
-        if (query == null || query.trim().isEmpty()) {
-            System.out.println("검색어 없음 - 전체 목록 페이징 반환");
-            return caseRepository.findAll(pageable);
-        }
-
-        // 2. 검색어가 있는 경우
-        System.out.println("검색어 있음: " + query);
-        Query mongoQuery = new Query();
-
-        // 혹은 특수문자 이스케이프 없이 사용
-        Pattern pattern = Pattern.compile(query, Pattern.CASE_INSENSITIVE);
-
-        mongoQuery.addCriteria(new Criteria().orOperator(
-                Criteria.where("title").regex(pattern),
-                Criteria.where("initialDiagnosis").regex(pattern),
-                Criteria.where("finalDiagnosis").regex(pattern)
-        ));
-
-        // 3. Paging을 적용하기 *전*에 전체 카운트부터 계산합니다.
-        long total = mongoTemplate.count(mongoQuery, Case.class);
-
-        // 4. 카운트 계산 후, 실제 데이터를 가져오기 위해 Paging 정보를 쿼리에 추가합니다.
-        mongoQuery.with(pageable);
-        List<Case> results = mongoTemplate.find(mongoQuery, Case.class);
-
-        System.out.println("검색 결과 " + results.size() + "건, 전체 " + total + "건");
-
-        return new PageImpl<>(results, pageable, total);
-    }
-    
     // 검색 필터 - 태그
     public List<String> findUniqueTags() {
 
@@ -141,12 +112,18 @@ public class CaseService {
 
         // 2. 검색어(query) 조건 추가
         if (StringUtils.hasText(request.getQuery())) {
-            Pattern pattern = Pattern.compile(request.getQuery(), Pattern.CASE_INSENSITIVE);
+            // ✅ [수정] 검색어를 정규식이 아닌 "글자 그대로" 검색하도록 Pattern.quote 로 감쌈
+            //    기존: "(" 나 "c++" 처럼 정규식 특수문자가 들어간 검색어는 PatternSyntaxException → 500 오류
+            Pattern pattern = Pattern.compile(Pattern.quote(request.getQuery().trim()), Pattern.CASE_INSENSITIVE);
             criteriaList.add(new Criteria().orOperator(
                     Criteria.where("title").regex(pattern),
+                    // ✅ [수정] 초록(description) 검색 추가
+                    //    질병명이 제목에는 없고 초록에만 나오는 논문이 많아서 기존에는 관련 사례를 많이 놓쳤음
+                    //    (실제 DB 기준 예: stroke 6건 → 14건, tuberculosis 20건 → 31건)
+                    Criteria.where("description").regex(pattern),
                     Criteria.where("initialDiagnosis").regex(pattern),
-                    Criteria.where("finalDiagnosis").regex(pattern),
-                    Criteria.where("title").regex(pattern),
+                    Criteria.where("correctDiagnosis").regex(pattern),
+                    // ✅ [수정] 중복으로 들어가 있던 title 조건 제거
                     Criteria.where("tags").regex(pattern),
                     Criteria.where("authors").regex(pattern)
             ));

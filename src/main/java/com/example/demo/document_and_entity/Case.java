@@ -51,7 +51,7 @@ public class Case {
     private List<String> tags;
     @Getter
     @Setter
-    private String InitialDiagnosis;
+    private String initialDiagnosis;
     @Getter
     @Setter
     private String correctDiagnosis;

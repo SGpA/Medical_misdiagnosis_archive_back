@@ -15,8 +15,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "http://localhost:3000",
-        allowCredentials = "true")
+// ✅ [삭제] @CrossOrigin(origins = "http://localhost:3000") - 배포 주소에서 막히지 않도록 CORS 는 SecurityConfig(app.cors.allowed-origins) 한 곳에서만 설정
 public class AdminController {
 
    // private final UserService userService;
@@ -31,8 +30,9 @@ public class AdminController {
     // 유저 목록 조회
     @GetMapping("/admin/users")
     public List<User> getUsers(
-            @RequestParam(required = false) String role,
-            @RequestParam(required = false) Integer page
+            // ✅ [수정] @RequestParam 이름 명시 ('-parameters' 플래그 없이 컴파일돼도 동작하도록)
+            @RequestParam(name = "role", required = false) String role,
+            @RequestParam(name = "page", required = false) Integer page
     ) {
         if(role != null){
             // role에 따른 필터링
@@ -44,7 +44,8 @@ public class AdminController {
 
     // 관리자가 가입자 삭제할 수 있는 기능
     @DeleteMapping("/admin/users/{userId}")
-    public ResponseEntity<Map<String, String>> deleteUser(@PathVariable String userId) {
+    // ✅ [수정] @PathVariable 이름 명시
+    public ResponseEntity<Map<String, String>> deleteUser(@PathVariable("userId") String userId) {
         // 서비스 호출해서 userId에 해당하는 사용자 삭제
         adminService.deleteUser(userId);
         Map<String, String> response = new HashMap<>();
@@ -55,7 +56,7 @@ public class AdminController {
     // 회원 권한 업데이트 기능
     @PatchMapping("/admin/users/{userId}/role")
     public ResponseEntity<?> updateUserRole(
-            @PathVariable String userId,
+            @PathVariable("userId") String userId, // ✅ [수정] 이름 명시
             @RequestBody UserRoleUpdateRequestDto request, // ⬅️ DTO로 요청 본문 수신
             Authentication authentication // ⬅️ Spring Security가 제공하는 관리자 정보
     ) {
