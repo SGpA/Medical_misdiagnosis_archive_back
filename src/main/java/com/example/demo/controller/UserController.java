@@ -26,7 +26,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-// ✅ [삭제] @CrossOrigin(origins = "http://localhost:3000") - 배포 주소에서 막히지 않도록 CORS 는 SecurityConfig(app.cors.allowed-origins) 한 곳에서만 설정
 public class UserController {
 
     private final UserService userService;
@@ -96,7 +95,7 @@ public class UserController {
             if (session != null) {
                 session.invalidate(); // 세션 무효화
             }
-            SecurityContextHolder.clearContext(); // (3-2) SecurityContext 비우기
+            SecurityContextHolder.clearContext(); // SecurityContext 비우기
             System.out.println("로그아웃 성공");
             return ResponseEntity.ok(Map.of("message", "로그아웃 되었습니다."));
         } catch (Exception e) {

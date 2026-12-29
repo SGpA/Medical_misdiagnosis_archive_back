@@ -20,7 +20,7 @@ public class UserService implements UserDetailsService {
     private final EmailService emailService;
 
     @Override 
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException { // 👈 시그니처 확인!
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("..."));
         return user; 
@@ -55,7 +55,7 @@ public class UserService implements UserDetailsService {
         newUser.setPassword(passwordEncoder.encode(userData.getPassword()));
         newUser.setRole("USER");
         newUser.setCreatedAt(LocalDateTime.now());
-        userRepository.save(newUser); // 4. DB에 저장합니다
+        userRepository.save(newUser); // DB 저장
     }
 
     // 가입되어있는 유저인지 확인 (유저 객체 반환)
@@ -94,7 +94,7 @@ public class UserService implements UserDetailsService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("유저를 찾을 수 없습니다."));
 
-        // 보통 비밀번호는 그대로 저장하지 않고 BCrypt 같은 걸로 암호화해야 합니다.
+        // 비밀번호는 BCrypt 로 암호화해서 저장
         String encodedPassword = passwordEncoder.encode(newPassword);
         user.setPassword(encodedPassword);
 
@@ -115,7 +115,7 @@ public class UserService implements UserDetailsService {
             // User 엔티티에 토큰과 만료 시간 저장
             user.setResetPasswordToken(token);
             user.setResetTokenExpiryTime(expiryTime);
-            userRepository.save(user); // (JPA의 경우 @Transactional로 자동 더티 체킹될 수 있음)
+            userRepository.save(user);
 
             // 이메일 발송
             emailService.sendPasswordResetEmail(user.getEmail(), token);

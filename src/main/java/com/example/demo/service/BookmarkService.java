@@ -26,9 +26,7 @@ public class BookmarkService {
     // 북마크(찜하기 기능) 추가
     public void addBookmark(String userId, String caseId) {
         // 중복 방지
-        // ✅ [수정] 기존: 사용자의 북마크 전체를 불러와 b.getCaseId().equals(caseId) 로 비교
-        //    → caseId 가 null 인 문서가 하나라도 있으면 NullPointerException, 북마크가 많을수록 느림.
-        //    BookmarkRepository 에 이미 있는 existsByUserIdAndCaseId 로 DB 에서 바로 확인하도록 변경.
+        // 전체 북마크를 불러와 비교하던 방식은 caseId 가 null 이면 NPE 가 나서 exists 쿼리로 바꿈
         if (!bookmarkRepository.existsByUserIdAndCaseId(userId, caseId)) {
             Bookmark bookmark = new Bookmark();
             bookmark.setUserId(userId);
@@ -56,7 +54,7 @@ public class BookmarkService {
 
     // 북마크 조회할 때 list -> set 전환
     public Set<String> changeSetBookmarks(List<Bookmark> bookmarks) {
-        // ✅ [수정] caseId 가 null 인 북마크는 제외 (null 이 Set 에 섞이지 않도록)
+        // caseId 가 null 인 북마크는 제외
         return bookmarks.stream().map(Bookmark::getCaseId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 

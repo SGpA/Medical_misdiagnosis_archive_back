@@ -4,7 +4,7 @@ import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails; // ⭐️ 이거!
+import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.Collections;
 
@@ -39,7 +39,7 @@ public class User implements UserDetails {
     // (2) 사용자 이름(ID) 반환 (로그인 시 사용될 ID)
     @Override
     public String getUsername() {
-        // 여기서는 이메일을 ID로 사용합니다.
+        // 이메일을 ID 로 사용
         return this.email;
     }
 

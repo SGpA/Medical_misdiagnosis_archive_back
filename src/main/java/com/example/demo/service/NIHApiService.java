@@ -97,7 +97,7 @@ public class NIHApiService {
             String countUrl = BASE_SEARCH_URL + "?db=pubmed&term=" + encodedTerm + "&retmax=0&apikey=" + apiKey;
             String countXml = restTemplate.getForObject(countUrl, String.class);
             if (countXml == null) {
-                System.out.println("❌ countXml이 null입니다.");
+                System.out.println("countXml이 null입니다.");
                 return Collections.emptyList();
             }
 
@@ -105,22 +105,21 @@ public class NIHApiService {
             String countStr = getElementTextSafe(countDoc.getDocumentElement(), "Count");
             int totalCount = (countStr != null) ? Integer.parseInt(countStr) : 0;
             if (totalCount == 0) {
-                System.out.println("🔹 검색 결과가 없습니다.");
+                System.out.println("검색 결과가 없습니다.");
                 return Collections.emptyList();
             }
 
             int fetchLimit = Math.min(totalCount, MAX_CASES_LIMIT);
-            System.out.println("✅ 총 " + totalCount + "건 중 " + fetchLimit + "건을 수집합니다.");
+            System.out.println("총 " + totalCount + "건 중 " + fetchLimit + "건을 수집합니다.");
 
             // 이미 저장된 PMID
             Set<String> existingPmids = new HashSet<>(caseRepository.findAllPmids());
 
             // 페이지 단위로 순회
-            // ✅ [수정] 기존: retstart < totalCount 조건 + continue 시 break 체크를 건너뜀
-            //    → 수십만 건 전체를 끝없이 순회. fetchLimit 기준으로 반복하도록 수정.
+            // 전체 검색 결과(수십만 건)를 끝까지 돌던 문제가 있어서 fetchLimit 까지만 돎
             for (int retstart = 0; retstart < fetchLimit; retstart += RETMAX) {
                 if (cancelRequested.get() || Thread.currentThread().isInterrupted()) {
-                    System.out.println("⏹️ 데이터 가져오기가 중지되었습니다. (" + newCases.size() + "건 저장됨)");
+                    System.out.println("데이터 가져오기가 중지되었습니다. (" + newCases.size() + "건 저장됨)");
                     break;
                 }
 
@@ -183,7 +182,7 @@ public class NIHApiService {
                         existingPmids.add(pmid);
 
                     } catch (Exception innerEx) {
-                        System.out.println("❗ 특정 논문 파싱 실패: " + innerEx.getMessage());
+                        System.out.println("특정 논문 파싱 실패: " + innerEx.getMessage());
                     }
                 }
 
@@ -194,7 +193,7 @@ public class NIHApiService {
             }
 
         } catch (Exception e) {
-            System.out.println("❌ PubMed 데이터 수집 중 오류 발생: " + e.getMessage());
+            System.out.println("PubMed 데이터 수집 중 오류 발생: " + e.getMessage());
         }
 
         return newCases;

@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api")
-// ✅ [삭제] @CrossOrigin(origins = "http://localhost:3000") - 배포 주소에서 막히지 않도록 CORS 는 SecurityConfig(app.cors.allowed-origins) 한 곳에서만 설정
 public class BookmarkController {
 
     private final BookmarkService bookmarkService;
@@ -29,9 +28,7 @@ public class BookmarkController {
     }
 
     // 북마크에 사례 추가
-    // ✅ [수정] @PathVariable 에 이름("caseId")을 명시.
-    //    이름을 생략하면 Spring 6.1+ 는 컴파일 옵션 '-parameters' 로 남긴 파라미터 이름에 의존하는데,
-    //    VS Code(Eclipse 컴파일러)로 실행하면 이 옵션이 빠져서 IllegalArgumentException → 500 Internal Server Error 발생.
+    // @PathVariable 이름 꼭 적기 (VS Code 로 실행하면 -parameters 옵션이 빠져서 500 에러 났었음)
     @PostMapping("/users/bookmarks/{caseId}")
     public ResponseEntity<?> addBookmark(@PathVariable("caseId") String caseId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -73,7 +70,6 @@ public class BookmarkController {
 
     // 북마크 삭제 API
     @DeleteMapping("/users/bookmarks/{caseId}")
-    // ✅ [수정] @PathVariable 이름 명시 (위 addBookmark 주석 참고)
     public ResponseEntity<?> removeBookmark(@PathVariable("caseId") String caseId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getName())) {

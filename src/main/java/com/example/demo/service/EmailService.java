@@ -12,7 +12,7 @@ public class EmailService {
 
     private final JavaMailSender javaMailSender;
 
-    // ✅ [수정] 프론트 주소를 설정값(app.frontend-url)으로 받도록 변경. 미지정 시 기존과 같은 localhost:3000
+    // 재설정 링크에 들어갈 프론트 주소 (기본 localhost:3000)
     @Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 

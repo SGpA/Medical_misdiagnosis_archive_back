@@ -20,7 +20,7 @@ import java.util.Map;
 
 // 커뮤니티 게시판 API
 // - 읽기(GET)는 누구나, 쓰기·수정·삭제는 로그인 필요 (SecurityConfig 참고)
-// - @PathVariable / @RequestParam 에는 이름을 명시 ('-parameters' 플래그 없이 컴파일돼도 동작하도록)
+// - PathVariable, RequestParam 이름은 꼭 적기 (VS Code 실행 시 에러)
 @RestController
 @RequestMapping("/api")
 public class PostController {

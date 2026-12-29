@@ -17,9 +17,7 @@ public interface CaseRepository extends MongoRepository<Case, String> {
         String getPmid();
     }
 
-    // ⚠️ 기존 코드(List<String> + fields 프로젝션)는 문서 전체를 String으로 변환하려 해서
-    //    실제 PMID 값이 아닌 값이 들어가거나 변환에 실패했음 → 중복 체크가 동작하지 않음.
-    //    프로젝션 인터페이스로 받아서 pmid 문자열만 추출하도록 수정.
+    // List<String> 으로 받으면 pmid 값이 제대로 안 나와서 중복 체크가 안 됐음. 프로젝션으로 pmid 만 꺼냄
     @Query(value = "{ 'pmid' : { $ne : null } }", fields = "{ 'pmid' : 1, '_id' : 0 }")
     List<PmidOnly> findAllPmidProjections();
 

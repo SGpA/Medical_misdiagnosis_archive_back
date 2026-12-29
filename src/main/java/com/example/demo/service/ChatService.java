@@ -2,7 +2,7 @@ package com.example.demo.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate; // RestTemplate 임포트 추가
+import org.springframework.web.client.RestTemplate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -14,15 +14,15 @@ public class ChatService {
     @Value("${gemini.api.key}")
     private String geminiApiKey;
 
-    // RestTemplate 주입을 위한 final 필드 및 생성자 추가 필요
+    // RestTemplate 은 생성자로 주입
     private final RestTemplate restTemplate;
     private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=";
 
-    public ChatService(RestTemplate restTemplate) { // RestTemplate 주입
+    public ChatService(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
     }
 
-    // 실제 Gemini API를 호출하여 답변을 가져오도록 로직 변경
+    // Gemini API 호출해서 답변 받아옴
     public String getAnswer(String prompt) {
         if (prompt == null || prompt.trim().isEmpty()) return "질문을 입력해 주세요.";
 
@@ -49,7 +49,7 @@ public class ChatService {
 
             // 응답 파싱 및 텍스트 추출 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                // JSON 응답에서 챗봇의 텍스트 응답을 안전하게 추출하는 로직 구현 필요
+                // candidates[0].content.parts[0].text 에 답변이 들어 있음
                 Map<String, Object> body = response.getBody();
                 List<Map<String, Object>> candidates = (List<Map<String, Object>>) body.get("candidates");
                 if (candidates != null && !candidates.isEmpty()) {

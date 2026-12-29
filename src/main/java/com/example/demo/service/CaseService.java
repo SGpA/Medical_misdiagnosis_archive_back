@@ -54,7 +54,6 @@ public class CaseService {
     }
 
 
-    // ✅ [삭제] searchCases(String, Pageable) - 어디서도 호출되지 않던 옛 검색 메서드 제거 (실제 검색은 findAllCases 사용)
 
     // 검색 필터 - 태그
     public List<String> findUniqueTags() {
@@ -75,7 +74,7 @@ public class CaseService {
                 .distinct()
                 .collect(Collectors.toList());
 
-        System.out.println("✅ Java Stream으로 고유 태그 " + uniqueTags.size() + "개 추출 완료.");
+        System.out.println("Java Stream으로 고유 태그 " + uniqueTags.size() + "개 추출 완료.");
 
         return uniqueTags;
     }
@@ -108,18 +107,14 @@ public class CaseService {
 
         // 검색어(query) 조건 추가
         if (StringUtils.hasText(request.getQuery())) {
-            // ✅ [수정] 검색어를 정규식이 아닌 "글자 그대로" 검색하도록 Pattern.quote 로 감쌈
-            //    기존: "(" 나 "c++" 처럼 정규식 특수문자가 들어간 검색어는 PatternSyntaxException → 500 오류
+            // 정규식 특수문자(c++, "(" 등)가 들어가면 500 이 나서 quote 처리
             Pattern pattern = Pattern.compile(Pattern.quote(request.getQuery().trim()), Pattern.CASE_INSENSITIVE);
             criteriaList.add(new Criteria().orOperator(
                     Criteria.where("title").regex(pattern),
-                    // ✅ [수정] 초록(description) 검색 추가
-                    //    질병명이 제목에는 없고 초록에만 나오는 논문이 많아서 기존에는 관련 사례를 많이 놓쳤음
-                    //    (실제 DB 기준 예: stroke 6건 → 14건, tuberculosis 20건 → 31건)
+                    // 초록 검색 추가 (질병명이 초록에만 나오는 논문이 많음)
                     Criteria.where("description").regex(pattern),
                     Criteria.where("initialDiagnosis").regex(pattern),
                     Criteria.where("correctDiagnosis").regex(pattern),
-                    // ✅ [수정] 중복으로 들어가 있던 title 조건 제거
                     Criteria.where("tags").regex(pattern),
                     Criteria.where("authors").regex(pattern)
             ));

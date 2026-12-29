@@ -32,7 +32,7 @@ public class PasswordResetService {
             // User 엔티티에 토큰과 만료 시간 저장
             user.setResetPasswordToken(token);
             user.setResetTokenExpiryTime(expiryTime);
-            userRepository.save(user); // (JPA의 경우 @Transactional로 자동 더티 체킹될 수 있음)
+            userRepository.save(user);
 
             // 이메일 발송
             emailService.sendPasswordResetEmail(user.getEmail(), token);
